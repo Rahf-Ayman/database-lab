@@ -82,15 +82,83 @@ console.log(`  Updated ${updateResult.affectedRows} person(s) email(s).`);
 
 // ======================================== TASK =============================================================
 // 1- Show persons who are enrolled in more than 2 courses, display their full name and course count
+console.log('\n── QUERY 1_task: Show persons with more than 2 courses ──');
+
+const [courseCountsTask] = await pool.query(`
+  select p.fName , p.lName ,count(idcourse) as courseCount
+  from person p join course c
+  on p.idperson = c.person_idperson
+  group by p.idperson
+  having count(idcourse) > 2
+`);
+
+courseCountsTask.forEach(row =>
+  console.log(`  ${row.fName} ${row.lName} → ${row.courseCount} courses`)
+);
+
 
 // 2- list each distinct country and the number of persons in it, only show countries with more than 2 persons
- 
+console.log('\n── QUERY 2_task: Show countries with more than 2 persons ──');
+
+const [countriesTask] = await pool.query(`
+  select distinct p.country , count(p.idperson) as personCount
+  from person p
+  group by p.country
+  having count(p.idperson) > 2
+`);
+
+countriesTask.forEach(row =>
+  console.log(`  ${row.country} → ${row.personCount} persons`)
+);
+
 // 3- Update the email of all persons who have at least one project, set it to their firstName + lastName + '@company.com
+console.log('\n── QUERY 3_task: Update email for persons with at least one project ──');
+
+const [updateEmailResult] = await pool.query(`
+  update person p
+  set p.Email = CONCAT(p.fName, p.lName, '@company.com')
+  where p.idperson = any (
+      select pr.person_idperson
+      from project pr
+  );
+`);
+console.log(`  Updated ${updateEmailResult.affectedRows} person(s) email(s).`);
 
 // 4- Delete all courses that belong to persons from a specific country
+console.log('\n── QUERY 4_task: Delete courses for persons from a specific country ──');
+const countryToDelete = 'Egypt';
+
+const [deleteCoursesResult] = await pool.query(`
+  delete c from course c
+  where c.person_idperson in (
+      select p.idperson
+      from person p
+      where p.country = ?
+  );
+`, [countryToDelete]);
+console.log(`  Deleted ${deleteCoursesResult.affectedRows} course(s) for persons from ${countryToDelete}.`);
 
 // 5- Show each country and the average number of languages spoken by persons from that country, only show countries where the average is more than 1
+console.log('\n── QUERY 5_task: Show countries with average languages > 1 ──');
 
+const [avgLanguagesResult] = await pool.query(`
+  select country,
+       avg(langCount) as avg_languages_per_person
+from (
+    select p.idperson,
+           p.country,
+           COUNT(l.idlanguage) as langCount
+    from person p
+    left join language l
+        on p.idperson = l.person_idperson
+    group by p.idperson, p.country
+) t
+group by country;
+`);
+
+avgLanguagesResult.forEach(row =>
+  console.log(`  ${row.country} → Average languages: ${row.avg_languages_per_person}`)
+);
 
   await pool.end();
 }
