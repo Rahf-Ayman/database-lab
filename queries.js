@@ -156,7 +156,8 @@ from (
         on p.idperson = l.person_idperson
     group by p.idperson, p.country
 ) t
-group by country;
+group by country
+having avg(langCount) > 1;
 `);
 
 if (avgLanguagesResult.length > 0) {
