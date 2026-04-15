@@ -85,7 +85,7 @@ console.log(`  Updated ${updateResult.affectedRows} person(s) email(s).`);
 console.log('\n── QUERY 1_task: Show persons with more than 2 courses ──');
 
 const [courseCountsTask] = await pool.query(`
-  select p.fName , p.lName ,count(idcourse) as courseCount
+  select CONCAT(p.fName, ' ', p.lName) AS FullName ,count(idcourse) as courseCount
   from person p join course c
   on p.idperson = c.person_idperson
   group by p.idperson
@@ -93,7 +93,7 @@ const [courseCountsTask] = await pool.query(`
 `);
 
 courseCountsTask.forEach(row =>
-  console.log(`  ${row.fName} ${row.lName} → ${row.courseCount} courses`)
+  console.log(`  ${row.FullName} → ${row.courseCount} courses`)
 );
 
 
@@ -106,10 +106,13 @@ const [countriesTask] = await pool.query(`
   group by p.country
   having count(p.idperson) > 2
 `);
-
-countriesTask.forEach(row =>
-  console.log(`  ${row.country} → ${row.personCount} persons`)
-);
+if (countriesTask.length > 0) {
+  countriesTask.forEach(row =>
+    console.log(`  ${row.country} → ${row.personCount} persons`)
+  );
+} else {
+  console.log('  No data yet.');
+}
 
 // 3- Update the email of all persons who have at least one project, set it to their firstName + lastName + '@company.com
 console.log('\n── QUERY 3_task: Update email for persons with at least one project ──');
@@ -143,7 +146,7 @@ console.log('\n── QUERY 5_task: Show countries with average languages > 1 �
 
 const [avgLanguagesResult] = await pool.query(`
   select country,
-       avg(langCount) as avg_languages_per_person
+       avg(langCount) as avgLangPerPerson
 from (
     select p.idperson,
            p.country,
@@ -156,9 +159,13 @@ from (
 group by country;
 `);
 
-avgLanguagesResult.forEach(row =>
-  console.log(`  ${row.country} → Average languages: ${row.avg_languages_per_person}`)
-);
+if (avgLanguagesResult.length > 0) {
+  avgLanguagesResult.forEach(row =>
+    console.log(`  ${row.country} → Average languages: ${row.avgLangPerPerson}`)
+  );
+} else {
+  console.log('  No data yet.');
+}
 
   await pool.end();
 }
